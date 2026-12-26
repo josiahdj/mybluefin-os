@@ -43,15 +43,15 @@ modules:
 
   - type: signing # this sets up the proper policy & signing files for signed images to work fully
 
-  - type: script
-    scripts:
-      - enable-chrome-yum-repo.sh
-
-  - type: rpm-ostree
+  # Chrome installs to /opt, which BlueBuild relinks from /usr/lib/opt itself.
+  - type: dnf
+    repos:
+      cleanup: true
+      files:
+        - google-chrome.repo # files/dnf/google-chrome.repo
     install:
-      - google-chrome-stable
-    optfix:
-      - google
+      packages:
+        - google-chrome-stable
 
   - type: dnf
     repos:
@@ -60,6 +60,9 @@ modules:
         - starfish/howdy-beta
         - scottames/ghostty
     install:
+      # Howdy needs OpenCV, whose dependencies recommend every proj-data-*
+      # package: about 750 MB of map data that face unlock never touches.
+      install-weak-deps: false
       packages:
         - howdy
         - howdy-gtk
