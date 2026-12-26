@@ -1,8 +1,6 @@
 # mybluefin-os &nbsp; [![bluebuild build badge](https://github.com/josiahdj/mybluefin-os/actions/workflows/build.yml/badge.svg)](https://github.com/josiahdj/mybluefin-os/actions/workflows/build.yml)
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
-
-After setup, it is recommended you update this README to describe your custom image.
+A personal [Bluefin](https://projectbluefin.io) DX image (NVIDIA open modules), built with [BlueBuild](https://blue-build.org). It adds Chrome, 1Password, Ghostty, OpenLogi and Howdy face unlock.
 
 ## Documentation
 
@@ -38,7 +36,7 @@ To build and test locally:
   bluebuild switch ./recipes/recipe.yml
   ```
 
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
+The `latest` tag will automatically point to the latest build. `recipe.yml` tracks the base image's own `latest` tag, so this image moves to a new Fedora major version whenever Bluefin's `latest` does. To control when that happens, set `image-version` to a Fedora version number instead.
 
 ## ISO
 
