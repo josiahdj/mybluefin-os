@@ -6,13 +6,14 @@ set -oue pipefail
 # artifacts, no dnf repo or COPR, so this fetches the .rpm directly and
 # checks it against upstream's published SHA256SUMS for that release.
 # Pinned to a specific version (rather than /latest) so image builds stay
-# reproducible; bump both when updating.
-OPENLOGI_VERSION="0.8.3"
-OPENLOGI_RPM="openlogi-v${OPENLOGI_VERSION}-linux-amd64.rpm"
-OPENLOGI_URL="https://github.com/AprilNEA/OpenLogi/releases/download/v${OPENLOGI_VERSION}/${OPENLOGI_RPM}"
-OPENLOGI_SHA256="778fa4969bbc948a755ec2f994d7eecd4585dab5fc7ad128bd48242ec30e3748"
+# reproducible. Renovate bumps the version and checksum together.
+# renovate: release=AprilNEA/OpenLogi
+OPENLOGI_VERSION="v0.9.0"
+OPENLOGI_SHA256="4e895c4626a870163d9202a60289a8028ef8f500f2c203c6e6c5367141e4d2f5"
+OPENLOGI_RPM="openlogi-${OPENLOGI_VERSION}-linux-amd64.rpm"
+OPENLOGI_URL="https://github.com/AprilNEA/OpenLogi/releases/download/${OPENLOGI_VERSION}/${OPENLOGI_RPM}"
 
-echo "Installing OpenLogi v${OPENLOGI_VERSION}..."
+echo "Installing OpenLogi ${OPENLOGI_VERSION}..."
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "${workdir}"' EXIT

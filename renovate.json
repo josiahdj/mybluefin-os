@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Only bumps versions pinned in scripts. Dependabot handles GitHub Actions.",
+  "extends": ["config:recommended", ":semanticCommits"],
+  "enabledManagers": ["custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "GitHub release assets pinned by version and SHA256",
+      "managerFilePatterns": ["/^files/scripts/.+\\.sh$/", "/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": [
+        "# renovate: release=(?<depName>\\S+)\\s+\\w+_VERSION(?:=|: )\"?(?<currentValue>v[0-9.]+)\"?\\s+\\w+_SHA256(?:=|: )\"?(?<currentDigest>[a-f0-9]{64})\"?"
+      ],
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "Git repositories pinned by commit",
+      "managerFilePatterns": ["/^files/scripts/.+\\.sh$/"],
+      "matchStrings": [
+        "# renovate: git=(?<packageName>\\S+) branch=(?<currentValue>\\S+)\\s+\\w+_COMMIT=\"(?<currentDigest>[a-f0-9]{40})\""
+      ],
+      "depNameTemplate": "{{{packageName}}}",
+      "datasourceTemplate": "git-refs"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The theme repo changes often and none of it is urgent",
+      "matchDatasources": ["git-refs"],
+      "schedule": ["* 0-6 1 * *"]
+    }
+  ]
+}

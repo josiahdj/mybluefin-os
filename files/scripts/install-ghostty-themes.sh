@@ -15,6 +15,7 @@ set -oue pipefail
 #
 # Pinned to a specific commit (rather than a branch) so image builds stay
 # reproducible.
+# renovate: git=https://github.com/mbadolato/iTerm2-Color-Schemes branch=master
 ITERM2_COLOR_SCHEMES_COMMIT="752a9c079396cc9939b86e893578ed81e80c140f"
 
 echo "Installing ghostty themes (missing from the scottames/ghostty COPR build)..."
