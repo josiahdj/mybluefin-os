@@ -21,18 +21,24 @@ adds that tag to the image already in the registry, and creates the GitHub
 Release. Commit messages must therefore follow Conventional Commits.
 
 The nightly schedule rebuilds onto a refreshed upstream base with no commits of
-our own, so the job skips the release when the digest it just pushed already
-matches the digest behind the previous version tag.
+our own. `.github/scripts/image-changed.sh` skips the release when there are no
+commits since the previous tag and `contents.txt` (base version plus package
+list, attached to every release) is identical. Image digests are no use for
+this, since they differ on every rebuild.
+
+Dependabot updates GitHub Actions. Renovate (`renovate.json`) updates versions
+pinned in scripts, found through the `# renovate:` comments above them.
 
 Preview the next version locally with
 `git fetch --tags && .github/scripts/next-version.sh`.
 
 ## Things That Commonly Trip Agents Up
 
-- Changes to files under `/etc` in the image only reach fresh installs.
-  rpm-ostree keeps host-modified `/etc` files (including
-  `/etc/howdy/config.ini` and `/etc/pam.d/*`), so host fixes must be applied
-  on the host, not just in the image.
+- rpm-ostree keeps any `/etc` file that was modified on the host (including
+  `/etc/howdy/config.ini` and `/etc/pam.d/*`), so image changes to those files
+  only reach fresh installs, and host fixes must be applied on the host, not
+  just in the image. `/etc` files the host never modified do pick up the
+  image's version on upgrade.
 - `sudo` and GUI auth prompts on this machine trigger a Howdy face scan, which
   turns on the IR camera. Before running anything that authenticates, tell the
   user to look at the camera, and wait until they are ready.

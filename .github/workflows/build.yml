@@ -45,6 +45,37 @@ jobs:
           # enabled by default, disable if your image is small and you want faster builds
           maximize_build_space: true
 
+          # Regroup the image into layers by package. Without this, every
+          # module is one layer that gets a new digest on each rebuild, so
+          # hosts download all of them again even when no package changed.
+          build_chunked_oci: true
+
+      # Record what is in the image, so the release job can tell a real change
+      # from a rebuild of the same content. The digest cannot answer that: it
+      # differs on every build.
+      - name: List image contents
+        if: github.event_name != 'pull_request'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:latest
+        run: |
+          set -euo pipefail
+          podman run --rm --pull=missing --entrypoint /bin/bash "${IMAGE,,}" -c '
+            set -euo pipefail
+            . /usr/lib/os-release
+            echo "base ${IMAGE_VERSION:?}"
+            rpm -qa | LC_ALL=C sort
+          ' > contents.txt
+          echo "$(wc -l < contents.txt) lines"
+          head -n1 contents.txt
+
+      - name: Upload image contents
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: contents
+          path: contents.txt
+          if-no-files-found: error
+
   release:
     name: Tag and release
     needs: bluebuild
@@ -94,6 +125,7 @@ jobs:
 
       - name: Install crane
         env:
+          # renovate: release=google/go-containerregistry
           CRANE_VERSION: v0.22.1
           CRANE_SHA256: 0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
         run: |
@@ -117,28 +149,17 @@ jobs:
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
           echo "Built ${IMAGE}@${digest}"
 
+      - name: Download image contents
+        uses: actions/download-artifact@v8
+        with:
+          name: contents
+
       - name: Check whether the image actually changed
         id: guard
         env:
-          DIGEST: ${{ steps.image.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
           PREVIOUS: ${{ steps.version.outputs.previous }}
-        run: |
-          set -euo pipefail
-          # The nightly schedule rebuilds from an updated upstream base, so it
-          # pushes even when no commit has landed. Release that only when the
-          # bytes differ from the last release, so every version number
-          # corresponds to a genuinely distinct image.
-          if [[ -z "$PREVIOUS" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          previous_digest="$(crane digest "${IMAGE}:${PREVIOUS}" 2>/dev/null || true)"
-          if [[ -n "$previous_digest" && "$previous_digest" == "$DIGEST" ]]; then
-            echo "::notice::${PREVIOUS} already points at ${DIGEST}; skipping release"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: .github/scripts/image-changed.sh "$PREVIOUS" contents.txt >> "$GITHUB_OUTPUT"
 
       - name: Tag the image with the version
         if: steps.guard.outputs.changed == 'true'
@@ -168,7 +189,8 @@ jobs:
           # --target creates the tag at this exact commit, so no separate
           # `git tag && git push` is needed. --notes is prepended to the notes
           # GitHub generates from the PRs merged since the last release.
-          gh release create "$NEXT" \
+          # contents.txt is what the next build is compared against.
+          gh release create "$NEXT" contents.txt \
             --target "$GITHUB_SHA" \
             --title "$NEXT" \
             --generate-notes \
